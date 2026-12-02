@@ -1,60 +1,68 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAM & NPL Recovery System</title>
+<title>SAM NPL Recovery Management</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f1f5f9;color:#1e293b}
+body{margin:0;background:#f1f5f9;color:#1e293b;font-family:Arial}
 header{background:#12345a;color:white;padding:22px}
 header h2{margin:0 0 8px}
-main{padding:16px;max-width:1000px;margin:auto}
+main{max-width:1100px;margin:auto;padding:16px}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.card,section{background:white;padding:17px;border-radius:12px;margin-bottom:15px}
+.card,section{background:white;padding:16px;border-radius:11px;margin-bottom:16px}
 .card small{color:#64748b}
-.card h2{color:#12345a;margin:10px 0 0;font-size:23px}
+.card h2{font-size:22px;color:#12345a;margin:10px 0}
 section h3{margin-top:0}
-input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
 button{background:#12345a;color:white;border:0;font-weight:bold}
-button.delete{background:#b91c1c;width:auto;padding:7px}
-table{width:100%;border-collapse:collapse;min-width:600px}
+button.edit{background:#2563eb}
+button.delete{background:#b91c1c}
+button.cancel{background:#64748b}
+.actions{display:flex;gap:5px}
+.actions button{padding:8px;font-size:12px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
 th,td{padding:11px;text-align:left;border-bottom:1px solid #e2e8f0}
 th{background:#eff6ff}
-.tablewrap{overflow-x:auto}
 .result{background:#eff6ff;padding:12px;border-radius:8px;margin:10px 0}
+.muted{color:#64748b;font-size:13px}
+.hidden{display:none}
 footer{text-align:center;padding:20px;color:#64748b}
 </style>
 </head>
 <body>
 
 <header>
-<h2>SAM & NPL Recovery Dashboard</h2>
-<p>Banking Recovery Management System</p>
+<h2>SAM & NPL Recovery Management</h2>
+<p>Branch & Head Office Reporting System</p>
 </header>
 
 <main>
-<h3>Recovery Overview</h3>
+
+<h3>Head Office – Consolidated Overview</h3>
 
 <div class="cards">
-<div class="card"><small>Total SAM Outstanding</small><h2 id="sam">৳0.00 Cr</h2></div>
-<div class="card"><small>Total NPL Outstanding</small><h2 id="npl">৳0.00 Cr</h2></div>
-<div class="card"><small>Total Recovery Target</small><h2 id="target">৳0.00 Cr</h2></div>
-<div class="card"><small>Total Recovery Achieved</small><h2 id="recovery">৳0.00 Cr</h2></div>
+<div class="card"><small>SAM Outstanding</small><h2 id="sam">0.00 Cr</h2></div>
+<div class="card"><small>NPL Outstanding</small><h2 id="npl">0.00 Cr</h2></div>
+<div class="card"><small>Total Recovery Target</small><h2 id="target">0.00 Cr</h2></div>
+<div class="card"><small>Total Recovery Achieved</small><h2 id="recovery">0.00 Cr</h2></div>
 </div>
 
 <section>
-<h3>Recovery Achievement</h3>
-<div class="result" id="achievement">Achievement: 0%</div>
-<progress id="progress" value="0" max="100" style="width:100%;height:20px"></progress>
+<h3>Overall Recovery Achievement</h3>
+<div class="result" id="achievement">0%</div>
+<progress id="progress" value="0" max="100"
+style="width:100%;height:20px"></progress>
 </section>
 
 <section>
-<h3>Add Recovery Record</h3>
+<h3 id="formTitle">Add New Recovery Record</h3>
 
 <form id="entryForm">
+
 <label>Branch Name</label>
 <input id="branch" placeholder="Example: Nasirabad" required>
 
@@ -64,121 +72,261 @@ footer{text-align:center;padding:20px;color:#64748b}
 <option value="NPL">NPL</option>
 </select>
 
+<label>Reporting Date</label>
+<input id="date" type="date" required>
+
 <label>Outstanding (Crore Tk)</label>
-<input id="outstanding" type="number" min="0" step="0.01" placeholder="Example: 3.50" required>
+<input id="outstanding" type="number" min="0" step="0.01" required>
 
 <label>Recovery Target (Crore Tk)</label>
-<input id="goal" type="number" min="0" step="0.01" placeholder="Example: 1.00" required>
+<input id="goal" type="number" min="0" step="0.01" required>
 
 <label>Recovery Achieved (Crore Tk)</label>
-<input id="achieved" type="number" min="0" step="0.01" placeholder="Example: 0.50" required>
+<input id="achieved" type="number" min="0" step="0.01" required>
 
 <div class="result" id="preview">Achievement: 0%</div>
 
-<button type="submit">Save Recovery Record</button>
+<button type="submit" id="saveBtn">Save Recovery Record</button>
+<button type="button" class="cancel hidden"
+id="cancelBtn" onclick="cancelEdit()">Cancel Editing</button>
+
 </form>
 </section>
 
 <section>
-<h3>Branch-wise Recovery Records</h3>
-<select id="filter">
+<h3>Recovery Records Management</h3>
+
+<label>Filter by Branch</label>
+<select id="branchFilter">
 <option value="All">All Branches</option>
 </select>
+
+<label>Filter by Category</label>
+<select id="categoryFilter">
+<option value="All">All Categories</option>
+<option value="SAM">SAM</option>
+<option value="NPL">NPL</option>
+</select>
+
 <div class="tablewrap">
 <table>
 <thead>
 <tr>
 <th>Branch</th>
 <th>Category</th>
+<th>Date</th>
 <th>Outstanding</th>
 <th>Target</th>
 <th>Recovery</th>
+<th>Achievement</th>
 <th>Action</th>
 </tr>
 </thead>
 <tbody id="records"></tbody>
 </table>
 </div>
+<p class="muted" id="recordCount"></p>
 </section>
+
+<section>
+<h3>Branch-wise Consolidated Report</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Branch</th>
+<th>SAM</th>
+<th>NPL</th>
+<th>Target</th>
+<th>Recovery</th>
+<th>Achievement</th>
+</tr>
+</thead>
+<tbody id="branchReport"></tbody>
+</table>
+</div>
+</section>
+
+<footer>SAM & NPL Recovery Management | Demo Version</footer>
 
 </main>
 
-<footer>SAM & NPL Recovery System | Demo Version</footer>
-
 <script>
-const key="samNplRecoveryRecords";
-
-let data=JSON.parse(localStorage.getItem(key)||"[]");
+const KEY="samNplRecoveryRecords";
+let data=JSON.parse(localStorage.getItem(KEY)||"[]");
+let editingIndex=null;
 
 const money=n=>"৳"+n.toFixed(2)+" Cr";
 
-function save(){
-localStorage.setItem(key,JSON.stringify(data));
+function saveData(){
+localStorage.setItem(KEY,JSON.stringify(data));
 render();
 }
 
 function render(){
+
 let sam=0,npl=0,target=0,recovery=0;
 
 data.forEach(r=>{
-if(r.category==="SAM")sam+=r.outstanding;
-else npl+=r.outstanding;
-target+=r.target;
-recovery+=r.recovery;
+if(r.category==="SAM")sam+=Number(r.outstanding);
+else npl+=Number(r.outstanding);
+target+=Number(r.target);
+recovery+=Number(r.recovery);
 });
 
-let percent=target>0?recovery/target*100:0;
+let pct=target>0?recovery/target*100:0;
 
 document.getElementById("sam").textContent=money(sam);
 document.getElementById("npl").textContent=money(npl);
 document.getElementById("target").textContent=money(target);
 document.getElementById("recovery").textContent=money(recovery);
 document.getElementById("achievement").textContent=
-"Achievement: "+percent.toFixed(2)+"%";
-document.getElementById("progress").value=Math.min(percent,100);
+"Overall Achievement: "+pct.toFixed(2)+"%";
+document.getElementById("progress").value=Math.min(pct,100);
 
-let filter=document.getElementById("filter").value;
-let body=document.getElementById("records");
-body.innerHTML="";
-
-data.forEach((r,i)=>{
-if(filter!=="All" && filter!==r.branch)return;
-
-let tr=document.createElement("tr");
-[r.branch,r.category,money(r.outstanding),money(r.target),money(r.recovery)]
-.forEach(value=>{
-let td=document.createElement("td");
-td.textContent=value;
-tr.appendChild(td);
-});
-
-let td=document.createElement("td");
-let btn=document.createElement("button");
-btn.textContent="Delete";
-btn.className="delete";
-btn.onclick=()=>{
-if(confirm("Delete this record?")){
-data.splice(i,1);
-save();
+renderFilters();
+renderRecords();
+renderBranches();
 }
-};
-td.appendChild(btn);
-tr.appendChild(td);
-body.appendChild(tr);
-});
 
-let branches=[...new Set(data.map(r=>r.branch))];
-let select=document.getElementById("filter");
+function renderFilters(){
+let select=document.getElementById("branchFilter");
 let current=select.value;
+let branches=[...new Set(data.map(r=>r.branch))].sort();
+
 select.innerHTML='<option value="All">All Branches</option>';
 
 branches.forEach(b=>{
-let option=document.createElement("option");
-option.value=b;
-option.textContent=b;
-select.appendChild(option);
+let o=document.createElement("option");
+o.value=b;o.textContent=b;select.appendChild(o);
 });
+
 select.value=branches.includes(current)?current:"All";
+}
+
+function renderRecords(){
+
+let branch=document.getElementById("branchFilter").value;
+let category=document.getElementById("categoryFilter").value;
+
+let body=document.getElementById("records");
+body.innerHTML="";
+let count=0;
+
+data.forEach((r,i)=>{
+
+if(branch!=="All" && r.branch!==branch)return;
+if(category!=="All" && r.category!==category)return;
+
+count++;
+
+let tr=document.createElement("tr");
+let p=Number(r.target)>0?
+Number(r.recovery)/Number(r.target)*100:0;
+
+[r.branch,r.category,r.date||"—",
+money(Number(r.outstanding)),money(Number(r.target)),
+money(Number(r.recovery)),p.toFixed(2)+"%"]
+.forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+
+let action=document.createElement("td");
+let box=document.createElement("div");
+box.className="actions";
+
+let edit=document.createElement("button");
+edit.className="edit";
+edit.textContent="Edit";
+edit.onclick=()=>editRecord(i);
+
+let del=document.createElement("button");
+del.className="delete";
+del.textContent="Delete";
+del.onclick=()=>{
+if(confirm("Are you sure you want to delete this record?")){
+data.splice(i,1);
+if(editingIndex===i)cancelEdit();
+else if(editingIndex!==null && editingIndex>i)editingIndex--;
+saveData();
+}
+};
+
+box.append(edit,del);
+action.appendChild(box);
+tr.appendChild(action);
+body.appendChild(tr);
+});
+
+document.getElementById("recordCount").textContent=
+"Records displayed: "+count+" | Total records: "+data.length;
+}
+
+function renderBranches(){
+
+let groups={};
+
+data.forEach(r=>{
+let b=r.branch;
+if(!groups[b]){
+groups[b]={sam:0,npl:0,target:0,recovery:0};
+}
+
+if(r.category==="SAM")groups[b].sam+=Number(r.outstanding);
+else groups[b].npl+=Number(r.outstanding);
+
+groups[b].target+=Number(r.target);
+groups[b].recovery+=Number(r.recovery);
+});
+
+let body=document.getElementById("branchReport");
+body.innerHTML="";
+
+Object.keys(groups).sort().forEach(b=>{
+let g=groups[b];
+let p=g.target>0?g.recovery/g.target*100:0;
+let tr=document.createElement("tr");
+
+[b,money(g.sam),money(g.npl),money(g.target),
+money(g.recovery),p.toFixed(2)+"%"].forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+
+body.appendChild(tr);
+});
+}
+
+function editRecord(i){
+
+let r=data[i];
+editingIndex=i;
+
+document.getElementById("branch").value=r.branch;
+document.getElementById("category").value=r.category;
+document.getElementById("date").value=r.date||"";
+document.getElementById("outstanding").value=r.outstanding;
+document.getElementById("goal").value=r.target;
+document.getElementById("achieved").value=r.recovery;
+
+document.getElementById("formTitle").textContent="Edit Recovery Record";
+document.getElementById("saveBtn").textContent="Update Record";
+document.getElementById("cancelBtn").classList.remove("hidden");
+
+updatePreview();
+document.getElementById("formTitle").scrollIntoView();
+}
+
+function cancelEdit(){
+editingIndex=null;
+document.getElementById("entryForm").reset();
+document.getElementById("formTitle").textContent="Add New Recovery Record";
+document.getElementById("saveBtn").textContent="Save Recovery Record";
+document.getElementById("cancelBtn").classList.add("hidden");
+document.getElementById("preview").textContent="Achievement: 0%";
 }
 
 document.getElementById("entryForm").addEventListener("submit",e=>{
@@ -187,26 +335,32 @@ e.preventDefault();
 let r={
 branch:document.getElementById("branch").value.trim(),
 category:document.getElementById("category").value,
+date:document.getElementById("date").value,
 outstanding:Number(document.getElementById("outstanding").value),
 target:Number(document.getElementById("goal").value),
 recovery:Number(document.getElementById("achieved").value)
 };
 
-if(!r.branch || ![r.outstanding,r.target,r.recovery].every(Number.isFinite) ||
+if(!r.branch || !r.date ||
+![r.outstanding,r.target,r.recovery].every(Number.isFinite) ||
 r.outstanding<0 || r.target<0 || r.recovery<0){
-alert("Please enter valid non-negative amounts.");
+alert("Please enter valid information.");
 return;
 }
 
-if(r.recovery>r.target){
-if(!confirm("Recovery is greater than target. Continue?"))return;
+if(r.recovery>r.target &&
+!confirm("Recovery exceeds target. Continue?"))return;
+
+if(editingIndex!==null){
+data[editingIndex]=r;
+alert("Record updated successfully.");
+}else{
+data.push(r);
+alert("New record saved successfully.");
 }
 
-data.push(r);
-save();
-e.target.reset();
-document.getElementById("preview").textContent="Achievement: 0%";
-alert("Recovery record saved successfully!");
+saveData();
+cancelEdit();
 });
 
 function updatePreview(){
@@ -219,7 +373,8 @@ document.getElementById("preview").textContent=
 
 document.getElementById("goal").addEventListener("input",updatePreview);
 document.getElementById("achieved").addEventListener("input",updatePreview);
-document.getElementById("filter").addEventListener("change",render);
+document.getElementById("branchFilter").addEventListener("change",renderRecords);
+document.getElementById("categoryFilter").addEventListener("change",renderRecords);
 
 render();
 </script>
