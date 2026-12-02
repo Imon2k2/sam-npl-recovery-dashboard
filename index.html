@@ -572,7 +572,107 @@ function calculateFund() {
 }
 
 // END LESSON 6 CALCULATIONS
+<section>
+  <h3>Data Backup & Export</h3>
 
+  <button onclick="exportCSV()">Export Recovery Records to CSV</button>
+
+  <button onclick="backupJSON()">Download Full Backup</button>
+
+  <input type="file" id="restoreFile" accept=".json">
+
+  <button onclick="restoreJSON()">Restore Backup</button>
+</section>
+  function downloadFile(content, filename, type) {
+  const blob = new Blob([content], { type: type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function backupJSON() {
+  const backup = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    backup[key] = localStorage.getItem(key);
+  }
+
+  downloadFile(
+    JSON.stringify(backup, null, 2),
+    "SAM_NPL_Backup.json",
+    "application/json"
+  );
+}
+
+function restoreJSON() {
+  const file = document.getElementById("restoreFile").files[0];
+
+  if (!file) {
+    alert("Please select a backup file first.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    try {
+      const backup = JSON.parse(e.target.result);
+
+      if (!backup || typeof backup !== "object" || Array.isArray(backup)) {
+        throw new Error("Invalid backup");
+      }
+
+      if (!confirm("Restore backup? Current browser data will be replaced.")) {
+        return;
+      }
+
+      localStorage.clear();
+
+      Object.keys(backup).forEach(key => {
+        localStorage.setItem(key, backup[key]);
+      });
+
+      alert("Backup restored. The page will reload.");
+      location.reload();
+
+    } catch (error) {
+      alert("Invalid backup file.");
+    }
+  };
+
+  reader.readAsText(file);
+}
+
+function exportCSV() {
+  const records = JSON.parse(
+    localStorage.getItem("recoveryRecords") || "[]"
+  );
+
+  if (!records.length) {
+    alert("No recovery records found.");
+    return;
+  }
+
+  const headers = Object.keys(records[0]);
+
+  const csv = [
+    headers.join(","),
+    ...records.map(row =>
+      headers.map(key =>
+        '"' + String(row[key] ?? "").replace(/"/g, '""') + '"'
+      ).join(",")
+    )
+  ].join("\n");
+
+  downloadFile(
+    "\uFEFF" + csv,
+    "SAM_NPL_Recovery_Records.csv",
+    "text/csv;charset=utf-8"
+  );
+}
 render();
 </script>
 </body>
