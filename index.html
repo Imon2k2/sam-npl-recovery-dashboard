@@ -57,6 +57,97 @@ footer{text-align:center;padding:20px;color:#64748b}
 <progress id="progress" value="0" max="100"
 style="width:100%;height:20px"></progress>
 </section>
+  
+<!-- FINANCIAL CALCULATION MODULE -->
+
+<section>
+<h3>1. Loan Interest Calculator</h3>
+
+<label>Principal / Outstanding (Tk)</label>
+<input id="intPrincipal" type="number" min="0" step="0.01" placeholder="Example: 1714984">
+
+<label>Annual Interest Rate (%)</label>
+<input id="intRate" type="number" min="0" step="0.01" placeholder="Example: 15.55">
+
+<label>Interest Start Date</label>
+<input id="intStart" type="date">
+
+<label>Interest End Date</label>
+<input id="intEnd" type="date">
+
+<label>Day-count basis</label>
+<select id="dayBasis">
+<option value="365">Actual / 365</option>
+<option value="360">Actual / 360</option>
+</select>
+
+<button type="button" onclick="calculateInterest()">
+Calculate Interest
+</button>
+
+<div class="result" id="interestResult">
+Interest amount: Tk 0.00
+</div>
+</section>
+
+<section>
+<h3>2. Cost of Deposit Calculator</h3>
+<p class="muted">Enter average balances and annual interest rates. Amounts are in Crore Tk.</p>
+
+<label>Savings Deposit – Average Balance (Cr)</label>
+<input id="savBalance" type="number" min="0" step="0.01" value="0">
+
+<label>Savings Deposit – Interest Rate (%)</label>
+<input id="savRate" type="number" min="0" step="0.01" value="0">
+
+<label>FDR – Average Balance (Cr)</label>
+<input id="fdrBalance" type="number" min="0" step="0.01" value="0">
+
+<label>FDR – Interest Rate (%)</label>
+<input id="fdrRate" type="number" min="0" step="0.01" value="0">
+
+<label>Other Deposits – Average Balance (Cr)</label>
+<input id="otherBalance" type="number" min="0" step="0.01" value="0">
+
+<label>Other Deposits – Interest Rate (%)</label>
+<input id="otherRate" type="number" min="0" step="0.01" value="0">
+
+<button type="button" onclick="calculateDeposit()">
+Calculate Cost of Deposit
+</button>
+
+<div class="result" id="depositResult">
+Weighted Average Cost of Deposit: 0.00%
+</div>
+</section>
+
+<section>
+<h3>3. Cost of Fund Calculator</h3>
+
+<p class="muted">
+Enter amounts in Crore Tk. Use annual expenses and average total funds for the same reporting period.
+</p>
+
+<label>Annual Deposit Interest Expense (Cr)</label>
+<input id="fundInterest" type="number" min="0" step="0.01" placeholder="Example: 12.50">
+
+<label>Other Annual Funding Costs (Cr)</label>
+<input id="otherFunding" type="number" min="0" step="0.01" placeholder="Example: 1.50">
+
+<label>Average Total Funds (Cr)</label>
+<input id="totalFunds" type="number" min="0" step="0.01" placeholder="Example: 200">
+
+<button type="button" onclick="calculateFund()">
+Calculate Cost of Fund
+</button>
+
+<div class="result" id="fundResult">
+Cost of Fund: 0.00%
+</div>
+</section>
+
+<!-- END FINANCIAL CALCULATION MODULE -->
+
 
 <section>
 <h3 id="formTitle">Add New Recovery Record</h3>
@@ -375,6 +466,112 @@ document.getElementById("goal").addEventListener("input",updatePreview);
 document.getElementById("achieved").addEventListener("input",updatePreview);
 document.getElementById("branchFilter").addEventListener("change",renderRecords);
 document.getElementById("categoryFilter").addEventListener("change",renderRecords);
+
+// LESSON 6: FINANCIAL CALCULATION ENGINE
+
+function getNumber(id) {
+  return Number(document.getElementById(id).value);
+}
+
+// 1. LOAN INTEREST CALCULATION
+function calculateInterest() {
+  let principal = getNumber("intPrincipal");
+  let rate = getNumber("intRate");
+  let start = document.getElementById("intStart").value;
+  let end = document.getElementById("intEnd").value;
+  let basis = getNumber("dayBasis");
+
+  if (!Number.isFinite(principal) || !Number.isFinite(rate) ||
+      principal <= 0 || rate < 0 || !start || !end) {
+    alert("Enter valid principal, rate and dates.");
+    return;
+  }
+
+  let startParts = start.split("-").map(Number);
+  let endParts = end.split("-").map(Number);
+
+  let startDate = Date.UTC(startParts[0], startParts[1]-1, startParts[2]);
+  let endDate = Date.UTC(endParts[0], endParts[1]-1, endParts[2]);
+
+  let days = (endDate-startDate)/86400000;
+
+  if (days < 0) {
+    alert("End date cannot be before start date.");
+    return;
+  }
+
+  let interest = principal * rate * days / (100*basis);
+
+  document.getElementById("interestResult").textContent =
+    "Period: " + days + " days | Interest: Tk " +
+    interest.toLocaleString("en-BD",{maximumFractionDigits:2});
+}
+
+// 2. COST OF DEPOSIT
+function calculateDeposit() {
+
+  let items = [
+    ["savBalance","savRate"],
+    ["fdrBalance","fdrRate"],
+    ["otherBalance","otherRate"]
+  ];
+
+  let totalBalance = 0;
+  let totalExpense = 0;
+
+  for (let item of items) {
+    let balance = getNumber(item[0]);
+    let rate = getNumber(item[1]);
+
+    if (!Number.isFinite(balance) || !Number.isFinite(rate) ||
+        balance < 0 || rate < 0) {
+      alert("Please enter valid non-negative deposit figures.");
+      return;
+    }
+
+    totalBalance += balance;
+    totalExpense += balance * rate / 100;
+  }
+
+  if (totalBalance <= 0) {
+    alert("Enter at least one deposit balance.");
+    return;
+  }
+
+  let cod = totalExpense / totalBalance * 100;
+
+  document.getElementById("depositResult").textContent =
+    "Total Deposits: " + totalBalance.toFixed(2) +
+    " Cr | Annual Interest Expense: " +
+    totalExpense.toFixed(4) +
+    " Cr | Weighted Average COD: " +
+    cod.toFixed(4) + "%";
+}
+
+// 3. COST OF FUND
+function calculateFund() {
+
+  let interest = getNumber("fundInterest");
+  let other = getNumber("otherFunding");
+  let funds = getNumber("totalFunds");
+
+  if (![interest,other,funds].every(Number.isFinite) ||
+      interest < 0 || other < 0 || funds <= 0) {
+    alert("Enter valid annual costs and average total funds.");
+    return;
+  }
+
+  let totalExpense = interest + other;
+  let cof = totalExpense / funds * 100;
+
+  document.getElementById("fundResult").textContent =
+    "Total Funding Expense: " +
+    totalExpense.toFixed(4) +
+    " Cr | Cost of Fund: " +
+    cof.toFixed(4) + "%";
+}
+
+// END LESSON 6 CALCULATIONS
 
 render();
 </script>
